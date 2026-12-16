@@ -33,12 +33,12 @@ RUN cd /app && uv sync --frozen --no-dev --no-install-project
 FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git ca-certificates curl && rm -rf /var/lib/apt/lists/*
+    git ca-certificates curl libatomic1 && rm -rf /var/lib/apt/lists/*
 
 # Demo gate (issue-resolve). Early and pinned so nodes keep these layers across
 # releases. Chromium headless shell records the demo; PLAYWRIGHT_VERSION must
 # match the `playwright` pin in pyproject.toml, which drives it.
-ARG PLAYWRIGHT_VERSION=1.63.0
+ARG PLAYWRIGHT_VERSION=1.66.0
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN pip install --no-cache-dir "playwright==${PLAYWRIGHT_VERSION}" && \
     playwright install --with-deps --only-shell chromium && \

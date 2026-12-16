@@ -200,6 +200,6 @@ def _extract_json_object(text: str) -> dict[str, Any] | None:
         return None
     try:
         value = json.loads(text[start : end + 1])
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
     return value if isinstance(value, dict) else None

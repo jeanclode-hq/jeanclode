@@ -220,7 +220,7 @@ def _fetch_gitlab_diff_refs(repo: str, mr: str, env: dict) -> dict[str, str] | N
             "head_sha": latest["head_commit_sha"],
             "start_sha": latest["start_commit_sha"],
         }
-    except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+    except json.JSONDecodeError, KeyError, IndexError, TypeError:
         return None
 
 

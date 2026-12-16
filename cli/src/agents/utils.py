@@ -78,7 +78,7 @@ def try_parse_json_object(text: str) -> dict[str, object] | None:
         text = _FENCED_CLOSE_RE.sub("", text)
     try:
         value = json.loads(text)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
     return value if isinstance(value, dict) else None
 

@@ -144,6 +144,6 @@ def count_unresolved_threads(
         if platform == "github":
             return _github_unresolved(repo, pr)
         return _gitlab_unresolved(repo, pr, target_url)
-    except (subprocess.SubprocessError, OSError):
+    except subprocess.SubprocessError, OSError:
         logger.warning("thread count errored for %s#%s", repo, pr, exc_info=True)
         return None

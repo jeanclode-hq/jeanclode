@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, case, exists, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from api.database.organization import db_get_org_subtree_ids
@@ -97,7 +98,7 @@ def _latest_execution_subquery():
             execution_pull_requests.c.execution_id == Execution.id,
         )
         .where(Execution.workflow.in_(ISSUE_STATUS_WORKFLOWS))
-        .distinct(execution_issues.c.issue_id)
+        .ext(distinct_on(execution_issues.c.issue_id))
         .order_by(execution_issues.c.issue_id, Execution.created_at.desc())
         .subquery("latest_exec")
     )
@@ -364,7 +365,7 @@ def db_get_workspace_pull_requests(
         .select_from(execution_pull_requests)
         .join(Execution, Execution.id == execution_pull_requests.c.execution_id)
         .where(Execution.workflow == ExecutionWorkflow.REVIEW.value)
-        .distinct(execution_pull_requests.c.pull_request_id)
+        .ext(distinct_on(execution_pull_requests.c.pull_request_id))
         .order_by(execution_pull_requests.c.pull_request_id, Execution.created_at.desc())
         .subquery("latest_exec")
     )

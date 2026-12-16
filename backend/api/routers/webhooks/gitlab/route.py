@@ -78,7 +78,7 @@ async def gitlab_webhook(
     """Receive a GitLab webhook, verify token, queue supported events."""
     try:
         payload = json.loads(body)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except json.JSONDecodeError, UnicodeDecodeError:
         return WebhookResponse(message="Invalid JSON payload", processed=False)
 
     event_type = payload.get("object_kind", "")

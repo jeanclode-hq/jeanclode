@@ -29,7 +29,7 @@ def _scan(text: str) -> bool:
             timeout=10,
             check=False,
         )
-    except (subprocess.SubprocessError, OSError):
+    except subprocess.SubprocessError, OSError:
         return False
     if proc.returncode == 1 and proc.stdout.strip():
         try:

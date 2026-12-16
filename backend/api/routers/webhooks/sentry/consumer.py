@@ -37,7 +37,7 @@ def _parse_payload(raw: bytes) -> dict[str, Any] | None:
     """Parse raw webhook bytes into a dict. Returns None on failure."""
     try:
         return json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except json.JSONDecodeError, UnicodeDecodeError:
         logger.warning("Malformed webhook payload, discarding")
         return None
 
@@ -48,7 +48,7 @@ def _parse_datetime(value: str | None) -> datetime | None:
         return None
     try:
         return datetime.fromisoformat(value)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
 
 

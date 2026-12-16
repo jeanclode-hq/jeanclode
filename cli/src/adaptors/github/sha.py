@@ -39,7 +39,7 @@ def fetch_pr_head_sha(url: str, token: str) -> str | None:
             check=False,
             env=env,
         )
-    except (subprocess.SubprocessError, OSError):
+    except subprocess.SubprocessError, OSError:
         logger.warning("gh pr view failed for %s", url, exc_info=True)
         return None
     sha = proc.stdout.strip()
@@ -86,7 +86,7 @@ def fetch_pr_head_ref(url: str, token: str) -> str | None:
             check=False,
             env=env,
         )
-    except (subprocess.SubprocessError, OSError):
+    except subprocess.SubprocessError, OSError:
         logger.warning("gh pr view --json headRefName failed for %s", url, exc_info=True)
         return None
     ref = proc.stdout.strip()

@@ -56,7 +56,7 @@ def _already_notified(
             return False
         try:
             comments = json.loads(proc.stdout).get("comments", [])
-        except (json.JSONDecodeError, AttributeError):
+        except json.JSONDecodeError, AttributeError:
             return False
         return any(READY_MARKER in (c.get("body") or "") for c in comments)
 
@@ -118,7 +118,7 @@ def post_ready_notice(
                 ],
                 env=env,
             )
-    except (subprocess.SubprocessError, OSError):
+    except subprocess.SubprocessError, OSError:
         logger.warning("ready notice failed on %s#%s", repo, pr, exc_info=True)
         return False
 

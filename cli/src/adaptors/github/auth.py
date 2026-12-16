@@ -30,7 +30,7 @@ def resolve_token() -> str | None:
             if token:
                 logger.debug("Using token from `gh auth token`")
                 return token
-        except (subprocess.SubprocessError, OSError):
+        except subprocess.SubprocessError, OSError:
             logger.debug("Failed to invoke `gh auth token`", exc_info=True)
 
     return None

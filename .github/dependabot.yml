@@ -1,0 +1,62 @@
+version: 2
+
+# Minor and patch bumps land as one grouped PR per ecosystem and week; each
+# major gets its own PR so a breaking change can be reviewed (or closed) alone.
+updates:
+  - package-ecosystem: uv
+    directories:
+      - /backend
+      - /cli
+      - /security-proxy
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned alongside PLAYWRIGHT_VERSION in cli/Dockerfile, which Dependabot
+      # does not touch: the browser it installs must match the library.
+      - dependency-name: playwright
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      js-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # `make generate-types` rewrites packages/api-types/package.json with
+      # hardcoded versions, so a bump here fails check-api-types.
+      - dependency-name: "@hey-api/*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # frontend/ is left out: its dhi.io base images need registry credentials.
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /cli
+      - /security-proxy
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(deps)"

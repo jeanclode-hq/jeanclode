@@ -1,12 +1,16 @@
 # syntax=docker/dockerfile:1.7
-FROM python:3.13-slim AS runtime
+FROM python:3.14-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-RUN pip install --no-cache-dir "mitmproxy==11.1.3" "pydantic>=2.7,<3" "pyotp>=2.9,<3"
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock /tmp/deps/
+RUN uv export --frozen --no-dev --no-emit-project --project /tmp/deps -o /tmp/deps/requirements.txt \
+    && uv pip install --system --no-cache -r /tmp/deps/requirements.txt \
+    && rm -rf /tmp/deps /usr/local/bin/uv
 
 WORKDIR /app
 COPY proxy.py /app/proxy.py

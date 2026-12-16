@@ -142,3 +142,64 @@ jobs:
 
       - name: Run tests
         run: uv run pytest -v
+
+  test-security-proxy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: security-proxy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --dev
+
+      - name: Run tests
+        run: uv run pytest -v
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run frontend tests
+        run: pnpm --filter jeanclode-frontend test
+
+      - name: Build frontend
+        run: pnpm --filter jeanclode-frontend build
+
+      - name: Build website
+        run: pnpm --filter jeanclode-website build
+
+  # The frontend image is left out: its dhi.io base needs registry credentials,
+  # and test-frontend already builds the app.
+  build-images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [backend, cli, security-proxy]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ${{ matrix.image }}
+        run: make ${{ matrix.image }}-build
