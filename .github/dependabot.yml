@@ -23,16 +23,18 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
+      # deepeval (cli dev) caps rich below 15 and cli pins its floor, so this
+      # PR appears, green, once a deepeval release accepts rich 15; it is then
+      # auto-merged by dependabot-automerge.yml. Listed first: a dependency
+      # joins the first group it matches.
+      rich-deepeval:
+        patterns: ["rich", "deepeval"]
       python:
         patterns: ["*"]
     ignore:
       # Pinned alongside PLAYWRIGHT_VERSION in cli/Dockerfile, which Dependabot
       # does not touch: the browser it installs must match the library.
       - dependency-name: playwright
-      # deepeval (cli dev) caps rich below 15; resolving rich 15 downgrades it
-      # to a release that imports the removed `langchain.schema`.
-      - dependency-name: rich
-        versions: [">=15"]
 
   - package-ecosystem: npm
     directory: /

@@ -172,7 +172,8 @@ dev = [
     "ruff>=0.15.4",
     "mypy>=1.19.1",
     "setuptools>=82.0.0",
-    "deepeval>=2.0.0",
+    # Floor kept at the locked release: older ones uncap rich but no longer import.
+    "deepeval>=4.3.7",
     "litellm>=1.0.0",
     "pytest-xdist>=3.6.1",
 ]

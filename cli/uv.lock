@@ -1111,7 +1111,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "deepeval", specifier = ">=2.0.0" },
+    { name = "deepeval", specifier = ">=4.3.7" },
     { name = "litellm", specifier = ">=1.0.0" },
     { name = "mypy", specifier = ">=1.19.1" },
     { name = "pytest", specifier = ">=9.0.2" },
