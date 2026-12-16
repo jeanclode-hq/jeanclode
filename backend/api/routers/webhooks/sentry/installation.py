@@ -28,7 +28,7 @@ def _parse_payload(raw: bytes) -> dict[str, Any] | None:
     """Parse raw webhook bytes into a dict. Returns None on failure."""
     try:
         return json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except json.JSONDecodeError, UnicodeDecodeError:
         logger.warning("Malformed installation webhook payload, discarding")
         return None
 

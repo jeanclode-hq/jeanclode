@@ -4,6 +4,7 @@ Provides GitHub API functionality using BaseHttpPlugin.
 Supports GitHub App installation authentication for repository access.
 """
 
+import asyncio
 import logging
 import time
 from pathlib import Path
@@ -60,20 +61,9 @@ class GitHubPlugin(BaseHttpPlugin[GitHubPluginConfig]):
             self._env_private_key = self.config.app.private_key_pem
             logger.info("Loaded GitHub App private key from inline PEM")
         elif self.config.app and self.config.app.private_key_path:
-            private_key_path = Path(self.config.app.private_key_path)
-            if not private_key_path.is_absolute() and not private_key_path.exists():
-                parent_path = Path.cwd().parent / private_key_path
-                if parent_path.exists():
-                    private_key_path = parent_path
-
-            if not private_key_path.exists():
-                raise RuntimeError(
-                    f"GitHub App private key not found at {private_key_path.resolve()}. "
-                    f"Check GITHUB_APP_PRIVATE_KEY_PATH (current value: '{self.config.app.private_key_path}')."
-                )
-
-            self._env_private_key = private_key_path.read_text()
-            logger.info(f"Loaded GitHub App private key from {private_key_path.resolve()}")
+            self._env_private_key = await asyncio.to_thread(
+                _read_private_key_file, self.config.app.private_key_path
+            )
 
     async def watch(self) -> None:
         """Start the github container watcher.
@@ -795,3 +785,22 @@ class GitHubPlugin(BaseHttpPlugin[GitHubPluginConfig]):
                 repo,
                 response.status_code,
             )
+
+
+def _read_private_key_file(configured_path: str) -> str:
+    """Read the GitHub App private key, falling back to the parent of the cwd for a relative path."""
+    private_key_path = Path(configured_path)
+    if not private_key_path.is_absolute() and not private_key_path.exists():
+        parent_path = Path.cwd().parent / private_key_path
+        if parent_path.exists():
+            private_key_path = parent_path
+
+    if not private_key_path.exists():
+        raise RuntimeError(
+            f"GitHub App private key not found at {private_key_path.resolve()}. "
+            f"Check GITHUB_APP_PRIVATE_KEY_PATH (current value: '{configured_path}')."
+        )
+
+    key = private_key_path.read_text()
+    logger.info(f"Loaded GitHub App private key from {private_key_path.resolve()}")
+    return key

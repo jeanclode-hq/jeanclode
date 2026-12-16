@@ -61,7 +61,7 @@ def _find_open_pr(
         cmd = ["glab", "mr", "list", f"--source-branch={branch}", "-F", "json"]
     try:
         proc = subprocess.run(cmd, cwd=ctx.cwd, capture_output=True, text=True, check=False)
-    except (subprocess.SubprocessError, OSError):
+    except subprocess.SubprocessError, OSError:
         logger.debug("Failed to look up existing PR/MR for branch %s", branch, exc_info=True)
         return None
     if proc.returncode != 0:

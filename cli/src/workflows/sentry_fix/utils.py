@@ -37,7 +37,7 @@ def detect_platform(ctx: RunContext) -> Literal["github", "gitlab"]:
             text=True,
             check=True,
         )
-    except (subprocess.CalledProcessError, FileNotFoundError):
+    except subprocess.CalledProcessError, FileNotFoundError:
         return "github"
     return "gitlab" if "gitlab" in proc.stdout else "github"
 

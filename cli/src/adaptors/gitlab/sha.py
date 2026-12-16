@@ -37,7 +37,7 @@ def _fetch_mr(url: str, token: str) -> dict | None:
             check=False,
             env=env,
         )
-    except (subprocess.SubprocessError, OSError):
+    except subprocess.SubprocessError, OSError:
         logger.warning("glab mr view failed for %s", url, exc_info=True)
         return None
     try:
