@@ -25,7 +25,6 @@
   "dependencies": {
     "@jeanclode/api-types": "workspace:*",
     "@nuxt/eslint": "1.14.0",
-    "@nuxt/icon": "^1.15.0",
     "@nuxt/ui": "^4.13.2",
     "@nuxtjs/i18n": "^10.8.0",
     "@pinia/colada": "^0.21.7",
