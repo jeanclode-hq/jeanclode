@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/jeanclode-hq/jeanclode/compare/v1.13.2...v1.14.0) (2026-12-16)
+
+
+### Miscellaneous Chores
+
+* release 1.14.0 ([#108](https://github.com/jeanclode-hq/jeanclode/issues/108)) ([417bf39](https://github.com/jeanclode-hq/jeanclode/commit/417bf3962cd65825cc8539fd69384eabb6771fe9))
+
 ## [1.13.2](https://github.com/jeanclode-hq/jeanclode/compare/v1.13.1...v1.13.2) (2026-10-14)
 
 
