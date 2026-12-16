@@ -2465,32 +2465,7 @@ export type ReviewTriggerResponse = {
  * SentryOrgSettings
  * Settings stored on an Organization with provider=sentry (JSONB).
  */
-export type SentryOrgSettingsInput = {
-    triggers?: SentryTriggerSettings;
-    /**
-     * How much existing Sentry history to import on connect
-     */
-    backfill?: BackfillScope;
-    /**
-     * Minimum time between dispatch batches for this org
-     */
-    batch_window?: BatchWindow;
-    /**
-     * Max Sentry issues carried by a single dispatch batch
-     */
-    batch_size?: BatchSize;
-    /**
-     * Gate On Open Fix Prs
-     * Don't start the next batch until every PR the previous batch opened has been merged or closed. Off by default.
-     */
-    gate_on_open_fix_prs?: boolean;
-};
-
-/**
- * SentryOrgSettings
- * Settings stored on an Organization with provider=sentry (JSONB).
- */
-export type SentryOrgSettingsOutput = {
+export type SentryOrgSettings = {
     triggers?: SentryTriggerSettings;
     /**
      * How much existing Sentry history to import on connect
@@ -4890,7 +4865,7 @@ export type GetOrganizationSettingsResponses = {
      * Response Get Organization Settings
      * Successful Response
      */
-    200: GitOrgSettings | SentryOrgSettingsOutput;
+    200: GitOrgSettings | SentryOrgSettings;
 };
 
 export type GetOrganizationSettingsResponse = GetOrganizationSettingsResponses[keyof GetOrganizationSettingsResponses];
@@ -4899,7 +4874,7 @@ export type UpdateOrganizationSettingsData = {
     /**
      * Request
      */
-    body: GitOrgSettings | SentryOrgSettingsInput;
+    body: GitOrgSettings | SentryOrgSettings;
     path: {
         /**
          * Org Id
@@ -4924,7 +4899,7 @@ export type UpdateOrganizationSettingsResponses = {
      * Response Update Organization Settings
      * Successful Response
      */
-    200: GitOrgSettings | SentryOrgSettingsOutput;
+    200: GitOrgSettings | SentryOrgSettings;
 };
 
 export type UpdateOrganizationSettingsResponse = UpdateOrganizationSettingsResponses[keyof UpdateOrganizationSettingsResponses];

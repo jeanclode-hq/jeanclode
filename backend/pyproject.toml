@@ -17,13 +17,13 @@ classifiers = [
 
 dependencies = [
     # Web Framework
-    "fastapi==0.135.1",
+    "fastapi==0.168.1",
     "uvicorn[standard]>=0.32.0",
     "pydantic>=2.9.0",
     # Database (PostgreSQL)
     "alembic>=1.17.1",
-    "psycopg2-binary>=2.9.9",
-    "sqlalchemy>=2.0.44",
+    "psycopg[binary]>=3.3.0",
+    "sqlalchemy>=2.1.0",
     # Queue Backend (FastStream with Redis)
     "faststream[redis]>=0.5.0",
     "redis>=7.0.1",
