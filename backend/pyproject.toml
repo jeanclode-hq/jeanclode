@@ -18,7 +18,7 @@ classifiers = [
 dependencies = [
     # Web Framework
     "fastapi==0.168.1",
-    "uvicorn[standard]>=0.32.0",
+    "uvicorn[standard]>=0.56.0",
     "pydantic>=2.9.0",
     # Database (PostgreSQL)
     "alembic>=1.17.1",
