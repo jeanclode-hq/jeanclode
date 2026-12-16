@@ -810,7 +810,7 @@ requires-dist = [
     { name = "authlib", specifier = ">=1.6.0" },
     { name = "cryptography", specifier = ">=44.0.0" },
     { name = "fastapi", specifier = "==0.168.1" },
-    { name = "faststream", extras = ["redis"], specifier = ">=0.5.0" },
+    { name = "faststream", extras = ["redis"], specifier = ">=0.7.9" },
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
     { name = "kr8s", specifier = ">=0.20.0" },
