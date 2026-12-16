@@ -3,7 +3,7 @@
 # ===========================
 # Stage 1: Builder
 # ===========================
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -31,7 +31,7 @@ RUN uv export --frozen --no-dev --no-emit-project -o /tmp/requirements.txt \
 # ===========================
 # Stage 2: Runtime
 # ===========================
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 # Install runtime dependencies only
 RUN apt-get update && apt-get install -y --no-install-recommends \
