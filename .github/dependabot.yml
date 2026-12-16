@@ -16,6 +16,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # The default (`increase`) raises `>=` floors the lockfile already
+    # satisfies; Dependabot then has no previous version for them and fails
+    # the whole group.
+    versioning-strategy: increase-if-necessary
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -25,6 +29,10 @@ updates:
       # Pinned alongside PLAYWRIGHT_VERSION in cli/Dockerfile, which Dependabot
       # does not touch: the browser it installs must match the library.
       - dependency-name: playwright
+      # deepeval (cli dev) caps rich below 15; resolving rich 15 downgrades it
+      # to a release that imports the removed `langchain.schema`.
+      - dependency-name: rich
+        versions: [">=15"]
 
   - package-ecosystem: npm
     directory: /
