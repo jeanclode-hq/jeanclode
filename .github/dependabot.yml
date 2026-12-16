@@ -1,7 +1,12 @@
 version: 2
 
-# Minor and patch bumps land as one grouped PR per ecosystem and week; each
-# major gets its own PR so a breaking change can be reviewed (or closed) alone.
+# One grouped PR per ecosystem and week, majors included. The groups match on
+# `patterns` rather than `update-types`: a requirement-only bump (raising a
+# `>=` floor the lockfile already satisfies) has no update type, so a filter on
+# it would leak every such bump into a PR of its own.
+#
+# Docker base images are left out on purpose: their only bumps are Python
+# minors, which also move requires-python, ruff's target and CI.
 updates:
   - package-ecosystem: uv
     directories:
@@ -11,12 +16,11 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 10
     commit-message:
       prefix: "chore(deps)"
     groups:
-      python-minor-patch:
-        update-types: [minor, patch]
+      python:
+        patterns: ["*"]
     ignore:
       # Pinned alongside PLAYWRIGHT_VERSION in cli/Dockerfile, which Dependabot
       # does not touch: the browser it installs must match the library.
@@ -27,12 +31,11 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 10
     commit-message:
       prefix: "chore(deps)"
     groups:
-      js-minor-patch:
-        update-types: [minor, patch]
+      js:
+        patterns: ["*"]
     ignore:
       # `make generate-types` rewrites packages/api-types/package.json with
       # hardcoded versions, so a bump here fails check-api-types.
@@ -48,15 +51,3 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-
-  # frontend/ is left out: its dhi.io base images need registry credentials.
-  - package-ecosystem: docker
-    directories:
-      - /backend
-      - /cli
-      - /security-proxy
-    schedule:
-      interval: weekly
-      day: monday
-    commit-message:
-      prefix: "chore(deps)"
