@@ -1,6 +1,6 @@
 {
   "name": "jeanclode-frontend",
-  "description": "Jeanclode dashboard — Nuxt 4 frontend for managing Sentry error triage",
+  "description": "Jeanclode dashboard \u2014 Nuxt 4 frontend for managing Sentry error triage",
   "license": "AGPL-3.0",
   "author": "Jeanclode Contributors",
   "repository": {
@@ -20,12 +20,12 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
+    "test:ssr": "node scripts/ssr-smoke.mjs",
     "test:watch": "vitest"
   },
   "dependencies": {
     "@jeanclode/api-types": "workspace:*",
     "@nuxt/eslint": "1.14.0",
-    "@nuxt/icon": "^1.15.0",
     "@nuxt/ui": "^4.13.2",
     "@nuxtjs/i18n": "^10.8.0",
     "@pinia/colada": "^0.21.7",
