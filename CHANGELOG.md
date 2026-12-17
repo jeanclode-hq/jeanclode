@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.1](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.0...v1.14.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **frontend:** drop direct @nuxt/icon dep so SSR resolves @iconify/utils ([#110](https://github.com/jeanclode-hq/jeanclode/issues/110)) ([f25a8ba](https://github.com/jeanclode-hq/jeanclode/commit/f25a8ba255d574091fe5dbbc26da8822a71e9a80))
+
 ## [1.14.0](https://github.com/jeanclode-hq/jeanclode/compare/v1.13.2...v1.14.0) (2026-12-16)
 
 
