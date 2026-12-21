@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.4...v1.15.0) (2026-12-21)
+
+
+### Features
+
+* **cli:** bump claude-agent-sdk to 0.2.201 for Opus 5.6 ([#119](https://github.com/jeanclode-hq/jeanclode/issues/119)) ([3359485](https://github.com/jeanclode-hq/jeanclode/commit/3359485b2866ab29ebd44764ba33faef5b19ed12))
+
 ## [1.14.4](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.3...v1.14.4) (2026-12-21)
 
 
