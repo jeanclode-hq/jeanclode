@@ -104,7 +104,7 @@ async function handleRemove(relatedRepoId: string) {
     <div
       v-if="related.length > 0"
       data-guide="gitRelated"
-      class="flex items-center gap-1.5 overflow-x-auto pl-7 min-w-0 py-0.5"
+      class="flex items-center gap-1.5 overflow-x-auto scrollbar-hover pl-7 min-w-0 py-0.5"
     >
       <span
         v-for="r in related"
