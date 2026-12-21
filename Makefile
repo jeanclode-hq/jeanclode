@@ -71,7 +71,7 @@ generate-types: ## Generate typed API client from backend OpenAPI spec
 	@cd backend && uv run python generate_openapi.py
 	@pnpm --filter @jeanclode/api-types exec openapi-ts --input $(CURDIR)/packages/api-types/openapi.json --output $(CURDIR)/packages/api-types --client @hey-api/client-fetch
 	@echo "export { client } from './client.gen';" >> packages/api-types/index.ts
-	@printf '{\n  "name": "@jeanclode/api-types",\n  "version": "0.0.0",\n  "private": true,\n  "type": "module",\n  "main": "./index.ts",\n  "types": "./index.ts",\n  "exports": {\n    ".": "./index.ts",\n    "./client": "./client.gen.ts"\n  },\n  "devDependencies": {\n    "@hey-api/client-fetch": "^0.8.4",\n    "@hey-api/openapi-ts": "^0.73.0"\n  }\n}\n' > packages/api-types/package.json
+	@printf '{\n  "name": "@jeanclode/api-types",\n  "version": "0.0.0",\n  "private": true,\n  "type": "module",\n  "main": "./index.ts",\n  "types": "./index.ts",\n  "exports": {\n    ".": "./index.ts",\n    "./client": "./client.gen.ts"\n  },\n  "devDependencies": {\n    "@hey-api/client-fetch": "^0.8.4",\n    "@hey-api/openapi-ts": "^0.73.0",\n    "typescript": "^5.9.3"\n  }\n}\n' > packages/api-types/package.json
 	@rm -f packages/api-types/openapi.json
 	@for f in packages/api-types/*.ts; do [ -n "$$(tail -c1 "$$f")" ] && echo >> "$$f"; done
 	@echo "✅ SDK generated in packages/api-types/"
