@@ -190,6 +190,20 @@ jobs:
       - name: Render the built frontend server-side
         run: pnpm --filter jeanclode-frontend test:ssr
 
+      - name: Install Playwright Chromium
+        run: pnpm --filter jeanclode-frontend exec playwright install --with-deps chromium
+
+      # Reuses the build above; test:e2e would rebuild it.
+      - name: Run frontend e2e tests
+        run: pnpm --filter jeanclode-frontend exec playwright test
+
+      - name: Upload e2e results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-e2e-results
+          path: frontend/e2e/.results/
+
       - name: Build website
         run: pnpm --filter jeanclode-website build
 
