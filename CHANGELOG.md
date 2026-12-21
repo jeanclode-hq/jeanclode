@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.3](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.2...v1.14.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **frontend:** reveal scrollbar on hover with scrollbar-color ([#115](https://github.com/jeanclode-hq/jeanclode/issues/115)) ([8657cf6](https://github.com/jeanclode-hq/jeanclode/commit/8657cf63e56f4fd9dfb920fc07a195b8e1d083fe))
+
 ## [1.14.2](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.1...v1.14.2) (2026-12-21)
 
 
