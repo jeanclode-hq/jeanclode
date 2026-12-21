@@ -15,7 +15,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "claude-agent-sdk>=0.2.161",
+    "claude-agent-sdk>=0.2.201",
     "cryptography>=46.0.5",
     "httpx>=0.28.0",
     "imageio-ffmpeg==0.8.2",
