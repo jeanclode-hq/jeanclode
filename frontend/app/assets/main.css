@@ -248,29 +248,17 @@ html.dark body {
   display: none;
 }
 
-/* Bar space stays reserved, so revealing it on hover doesn't shift the row. */
-.scrollbar-hover::-webkit-scrollbar-track,
-.scrollbar-hover::-webkit-scrollbar-thumb {
-  background: transparent;
+/* Chrome doesn't repaint ::-webkit-scrollbar-thumb on a parent :hover, so this
+   uses scrollbar-color, which it does repaint. Space stays reserved: no shift. */
+.scrollbar-hover {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
 }
-.scrollbar-hover:hover::-webkit-scrollbar-thumb {
-  background: var(--color-neutral-300);
+.scrollbar-hover:hover {
+  scrollbar-color: var(--color-neutral-300) transparent;
 }
-.dark .scrollbar-hover:hover::-webkit-scrollbar-thumb {
-  background: var(--color-neutral-700);
-}
-/* Firefox has no ::-webkit-scrollbar; scrollbar-color would disable it in Chrome. */
-@supports not selector(::-webkit-scrollbar) {
-  .scrollbar-hover {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-  .scrollbar-hover:hover {
-    scrollbar-color: var(--color-neutral-300) transparent;
-  }
-  .dark .scrollbar-hover:hover {
-    scrollbar-color: var(--color-neutral-700) transparent;
-  }
+.dark .scrollbar-hover:hover {
+  scrollbar-color: var(--color-neutral-700) transparent;
 }
 
 @keyframes fade-up {
