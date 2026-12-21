@@ -76,7 +76,7 @@ function handleBack() {
       <div
         v-else-if="!selectedOrgId"
         key="orgs"
-        class="flex items-center gap-1 overflow-x-auto scrollbar-none max-w-56 sm:max-w-72"
+        class="flex items-center gap-1 overflow-x-auto max-w-56 sm:max-w-72"
       >
         <button
           v-for="org in gitOrgs"
