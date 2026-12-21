@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.4](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.3...v1.14.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **frontend:** skip install scripts in the image build ([#117](https://github.com/jeanclode-hq/jeanclode/issues/117)) ([7112e11](https://github.com/jeanclode-hq/jeanclode/commit/7112e116807ac8e8f21764e4734abb270cb083cf))
+
 ## [1.14.3](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.2...v1.14.3) (2026-12-21)
 
 
