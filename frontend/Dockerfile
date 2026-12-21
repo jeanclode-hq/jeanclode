@@ -24,9 +24,10 @@ COPY frontend ./frontend
 RUN pnpm config set shamefully-hoist true
 
 # Install only frontend's dependencies (and its workspace deps, e.g. api-types).
-# Scoped so the website workspace member's deps (e.g. better-sqlite3, which needs
-# a native build and isn't needed here) never enter this image.
-RUN pnpm install --frozen-lockfile --filter jeanclode-frontend...
+# --ignore-scripts: @nuxt/ui pulls better-sqlite3 in as an optional peer even with
+# the filter, and from v13 it compiles from source, which needs Python. The app
+# never loads it; postinstall runs explicitly below.
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter jeanclode-frontend...
 
 # Prepare Nuxt (generate types, etc.)
 RUN cd frontend && pnpm run postinstall
