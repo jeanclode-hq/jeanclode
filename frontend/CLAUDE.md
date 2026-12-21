@@ -22,6 +22,13 @@ Nuxt 4 frontend with Vue 3, NuxtUI, Pinia Colada, and i18n.
 - `pnpm lint` - Run ESLint
 - `pnpm lint:fix` - Fix lint issues
 - `pnpm typecheck` - Run TypeScript type checking
+- `pnpm test:e2e` - Build, then run Playwright (`e2e/`) against the production
+  build and a fake API (`e2e/mock-api.mjs` serving `e2e/fixtures.mjs`). No
+  backend needed. Use it to prove a UI fix (hover, scroll, layout) before
+  opening the PR: a test should fail on the old code and pass on the fix.
+  Fixtures are fictional on purpose, so the screenshots it writes to
+  `e2e/.results/` can go straight into a PR. First run needs
+  `pnpm exec playwright install chromium`.
 
 ## Conventions
 

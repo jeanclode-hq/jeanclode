@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.2](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.1...v1.14.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **frontend:** show namespace picker scrollbar on hover ([#113](https://github.com/jeanclode-hq/jeanclode/issues/113)) ([e5c21dc](https://github.com/jeanclode-hq/jeanclode/commit/e5c21dca83e35c586a63603e3185ea1104b8ea52))
+
 ## [1.14.1](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.0...v1.14.1) (2026-12-17)
 
 

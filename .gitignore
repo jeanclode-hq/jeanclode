@@ -228,3 +228,6 @@ plugins/sentry-fix/skills/sentry-fix/scripts/__pycache__
 .playwright-mcp/
 /tmp/
 website/.data/
+
+# Playwright output (frontend/e2e)
+frontend/e2e/.results/

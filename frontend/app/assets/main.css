@@ -248,6 +248,19 @@ html.dark body {
   display: none;
 }
 
+/* Chrome doesn't repaint ::-webkit-scrollbar-thumb on a parent :hover, so this
+   uses scrollbar-color, which it does repaint. Space stays reserved: no shift. */
+.scrollbar-hover {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.scrollbar-hover:hover {
+  scrollbar-color: var(--color-neutral-300) transparent;
+}
+.dark .scrollbar-hover:hover {
+  scrollbar-color: var(--color-neutral-700) transparent;
+}
+
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
