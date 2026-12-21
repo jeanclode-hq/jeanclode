@@ -21,6 +21,7 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:ssr": "node scripts/ssr-smoke.mjs",
+    "test:e2e": "nuxt build && playwright test",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
   "packageManager": "pnpm@10.21.0",
   "devDependencies": {
     "@nuxt/test-utils": "^4.5.0",
+    "@playwright/test": "~1.66.1",
     "happy-dom": "^20.14.6",
     "vitest": "^4.1.12"
   }
