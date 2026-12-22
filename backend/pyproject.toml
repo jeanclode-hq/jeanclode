@@ -199,3 +199,8 @@ dev = [
     "ruff>=0.15.4",
     "mypy>=1.19.1",
 ]
+
+# Supply-chain cooldown: resolve only releases at least a week old, in step
+# with `cooldown` in .github/dependabot.yml.
+[tool.uv]
+exclude-newer = "7 days"

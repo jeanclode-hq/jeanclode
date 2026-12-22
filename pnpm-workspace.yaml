@@ -3,6 +3,10 @@ packages:
   - website
   - packages/*
 
+# Supply-chain cooldown: only releases at least 7 days old (in minutes), in step
+# with `cooldown` in .github/dependabot.yml.
+minimumReleaseAge: 10080
+
 onlyBuiltDependencies:
   - better-sqlite3
 

@@ -176,3 +176,10 @@ dev = [
     "litellm>=1.0.0",
     "pytest-xdist>=3.6.1",
 ]
+
+# Supply-chain cooldown: resolve only releases at least a week old, in step
+# with `cooldown` in .github/dependabot.yml.
+[tool.uv]
+exclude-newer = "7 days"
+# New Claude models ship with an SDK release and are wanted the same day.
+exclude-newer-package = { claude-agent-sdk = false }
