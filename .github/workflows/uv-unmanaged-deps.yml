@@ -1,0 +1,41 @@
+name: Bump uv deps Dependabot skips
+
+# The requirements dependabot.yml has to ignore (see
+# .github/scripts/uv_unmanaged_deps.py), bumped in the lockfiles once a week.
+#
+# The PR is opened with GITHUB_TOKEN, so its CI waits for a maintainer to click
+# "Approve workflows to run", as on release-please's PRs.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Upgrade them in every uv project
+        run: |
+          dirs="backend cli security-proxy"
+          args=$(python3 .github/scripts/uv_unmanaged_deps.py list $dirs | sed 's/^/--upgrade-package /')
+          for dir in $dirs; do
+            (cd "$dir" && uv lock $args)
+          done
+
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: deps/uv-unmanaged
+          commit-message: "chore(deps): bump the python deps Dependabot skips"
+          title: "chore(deps): bump the python deps Dependabot skips"
+          body: |
+            `uv lock --upgrade-package` on the requirements Dependabot cannot update (extras, `[build-system]`); see `.github/scripts/uv_unmanaged_deps.py`.
+          delete-branch: true
