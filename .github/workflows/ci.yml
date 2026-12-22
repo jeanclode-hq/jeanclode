@@ -207,6 +207,7 @@ jobs:
         with:
           name: frontend-e2e-results
           path: frontend/e2e/.results/
+          include-hidden-files: true
 
       - name: Build website
         run: pnpm --filter jeanclode-website build
