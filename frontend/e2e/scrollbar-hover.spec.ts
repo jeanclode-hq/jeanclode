@@ -46,7 +46,7 @@ test('namespace strip shows its scrollbar only while hovered', async ({ page }) 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await expect.poll(async () => changedPixels(page, idle, await scrollbarBand(page, strip)), {
     message: 'scrollbar should appear on hover',
-  }).toBeGreaterThan(20)
+  }).toBeGreaterThan(1_000_000)
   await shot('e2e/.results/scrollbar-hovered.png')
 
   await page.mouse.move(5, 5)

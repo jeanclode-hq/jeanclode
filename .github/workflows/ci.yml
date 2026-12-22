@@ -197,6 +197,10 @@ jobs:
       - name: Run frontend e2e tests
         run: pnpm --filter jeanclode-frontend exec playwright test
 
+      - name: List e2e results
+        if: failure()
+        run: find frontend/e2e/.results -type f
+
       - name: Upload e2e results
         if: failure()
         uses: actions/upload-artifact@v4
