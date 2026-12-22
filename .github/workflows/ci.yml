@@ -221,3 +221,22 @@ jobs:
 
       - name: Build ${{ matrix.image }}
         run: make ${{ matrix.image }}-build
+
+  # In this workflow so that `needs` covers every job: the ruleset only requires
+  # some of them, and auto-merge waits for required checks alone.
+  dependabot-auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    needs: [pre-commit, check-api-types, test-backend, test-cli, test-security-proxy, test-frontend, build-images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dependabot/fetch-metadata@v3
+        id: meta
+
+      - name: Approve and enable auto-merge
+        if: steps.meta.outputs.update-type == 'version-update:semver-patch' || steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: |
+          gh pr review --approve "$PR_URL"
+          gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
