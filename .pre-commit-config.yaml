@@ -83,6 +83,16 @@ repos:
       - id: check-docstring-first
         files: ^(backend|cli)/.*\.py$
 
+  - repo: local
+    hooks:
+      - id: dependabot-uv-ignores
+        name: dependabot ignores the uv deps it cannot update
+        entry: python .github/scripts/uv_unmanaged_deps.py check
+        language: python
+        additional_dependencies: [pyyaml]
+        files: (^|/)(pyproject\.toml|uv\.lock)$|^\.github/(dependabot\.yml|scripts/uv_unmanaged_deps\.py)$
+        pass_filenames: false
+
   # Commitizen - Validate commit messages
   - repo: https://github.com/commitizen-tools/commitizen
     rev: v4.20.1

@@ -26,6 +26,23 @@ updates:
       python:
         patterns: ["*"]
     ignore:
+      # Dependabot finds no locked version for a requirement with extras or a
+      # `[build-system]` one, and that discards the whole group
+      # (dependabot/dependabot-core#16431). uv-unmanaged-deps.yml bumps them
+      # instead; a pre-commit hook fails when one is missing here.
+      #
+      # Temporary, watched by hand: once dependabot/dependabot-core#16687
+      # (extras) ships, drop the four `[...]` entries; once `[build-system]`
+      # requirements are handled too (#16431), drop setuptools and wheel, then
+      # .github/scripts/uv_unmanaged_deps.py, its pre-commit hook and
+      # .github/workflows/uv-unmanaged-deps.yml. Confirm on the next Monday's
+      # Dependabot run before deleting anything.
+      - dependency-name: "faststream[redis]"
+      - dependency-name: "psycopg[binary]"
+      - dependency-name: "pyjwt[crypto]"
+      - dependency-name: "uvicorn[standard]"
+      - dependency-name: setuptools
+      - dependency-name: wheel
       # Pinned alongside PLAYWRIGHT_VERSION in cli/Dockerfile, which Dependabot
       # does not touch: the browser it installs must match the library.
       - dependency-name: playwright
