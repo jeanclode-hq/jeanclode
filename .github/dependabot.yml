@@ -25,7 +25,6 @@ updates:
       day: monday
     cooldown:
       default-days: 7
-      exclude: [claude-agent-sdk]
     # The default (`increase`) raises `>=` floors the lockfile already
     # satisfies; Dependabot then has no previous version for them and fails
     # the whole group.

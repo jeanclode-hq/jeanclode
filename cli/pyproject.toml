@@ -181,5 +181,7 @@ dev = [
 # with `cooldown` in .github/dependabot.yml.
 [tool.uv]
 exclude-newer = "7 days"
-# New Claude models ship with an SDK release and are wanted the same day.
-exclude-newer-package = { claude-agent-sdk = false }
+# Lets in claude-agent-sdk 0.2.201 (Opus 5.6) before it is a week old, and
+# nothing newer. Remove after 2026-12-28T20:19Z: from then on it is stricter
+# than the global cutoff and holds the SDK back.
+exclude-newer-package = { claude-agent-sdk = "2026-12-21T20:19:00Z" }
