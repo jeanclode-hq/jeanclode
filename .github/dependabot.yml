@@ -55,10 +55,6 @@ updates:
       # Pinned alongside PLAYWRIGHT_VERSION in cli/Dockerfile, which Dependabot
       # does not touch: the browser it installs must match the library.
       - dependency-name: playwright
-      # deepeval (cli dev) caps rich below 15; resolving rich 15 downgrades it
-      # to a release that imports the removed `langchain.schema`.
-      - dependency-name: rich
-        versions: [">=15"]
 
   - package-ecosystem: npm
     directory: /
