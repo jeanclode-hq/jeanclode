@@ -12,12 +12,27 @@
           "path": "backend/pyproject.toml"
         },
         {
+          "type": "toml",
+          "path": "backend/uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='jeanclode')].version"
+        },
+        {
           "type": "generic",
           "path": "cli/pyproject.toml"
         },
         {
+          "type": "toml",
+          "path": "cli/uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='jeanclode')].version"
+        },
+        {
           "type": "generic",
           "path": "security-proxy/pyproject.toml"
+        },
+        {
+          "type": "toml",
+          "path": "security-proxy/uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='security-proxy')].version"
         },
         {
           "type": "generic",
