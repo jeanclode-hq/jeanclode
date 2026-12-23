@@ -3,6 +3,7 @@
 import hmac
 import logging
 import secrets
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -13,6 +14,8 @@ from sqlalchemy.orm import Session
 
 from api.context import get_current_app
 from api.database import get_session, run_in_session
+from api.database.llm_credentials import llm_credential_is_stale
+from api.models.llm_credentials import LLMCredential, LLMCredentialStatus
 from api.services.instance_settings import (
     delete_category,
     load_github_config,
@@ -294,7 +297,9 @@ def delete_settings_category(
 # =============================================================================
 
 
-def _llm_credential_view(credential) -> LLMCredentialView:  # type: ignore[no-untyped-def]
+def _llm_credential_view(credential: LLMCredential) -> LLMCredentialView:
+    # Nothing resets the row once ``stale_until`` elapses; dispatch just ignores it.
+    stale = llm_credential_is_stale(credential, datetime.now(UTC))
     return LLMCredentialView(
         id=str(credential.id),
         priority=credential.priority,
@@ -307,8 +312,10 @@ def _llm_credential_view(credential) -> LLMCredentialView:  # type: ignore[no-un
         model_heavy=credential.model_heavy,
         model_low=credential.model_low,
         base_url=credential.base_url,
-        status=credential.status,
-        stale_until=credential.stale_until.isoformat() if credential.stale_until else None,
+        status=(LLMCredentialStatus.STALE if stale else LLMCredentialStatus.ACTIVE).value,
+        stale_until=credential.stale_until.isoformat()
+        if stale and credential.stale_until
+        else None,
     )
 
 

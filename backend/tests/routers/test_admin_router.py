@@ -1,17 +1,19 @@
 """Tests for the admin router (auth + settings CRUD + GitHub manifest flow)."""
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
 
+from api.database.llm_credentials import db_mark_llm_credential_stale
 from api.services.instance_settings import (
     load_github_config,
     load_gitlab_config,
     save_github_config,
     save_gitlab_config,
 )
-from api.services.llm_credentials import list_llm_credentials
+from api.services.llm_credentials import create_llm_credential, list_llm_credentials
 from tests.utils.fake_redis import FakeRedis
 
 
@@ -192,6 +194,23 @@ def test_get_llm_credentials_lists_ordered_by_priority(admin_client, app):
     assert resp.status_code == 200
     body = resp.json()
     assert [c["priority"] for c in body] == [1, 2]
+
+
+@pytest.mark.parametrize(
+    ("offset", "status"), [(timedelta(hours=-1), "active"), (timedelta(hours=1), "stale")]
+)
+def test_get_llm_credentials_status_follows_stale_until(
+    admin_client, app, db_session, offset, status
+):
+    _authenticate(admin_client, _test_secret(app))
+    credential = create_llm_credential(
+        db_session, kind="api_key", provider="anthropic", secret="sk-ant-0"
+    )
+    db_mark_llm_credential_stale(db_session, credential.id, stale_until=datetime.now(UTC) + offset)
+
+    body = admin_client.get("/admin/llm-credentials").json()[0]
+    assert body["status"] == status
+    assert (body["stale_until"] is None) == (status == "active")
 
 
 def test_delete_llm_credential_removes_it(admin_client, app):

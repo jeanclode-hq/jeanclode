@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import io
 import re
+from datetime import UTC, datetime
 
+import pytest
 from rich.console import Console
 
 from src.agents.schemas import AgentUsage
@@ -257,3 +259,36 @@ def test_extract_retry_after_parses_message_when_no_attribute() -> None:
 
 def test_extract_retry_after_none_when_nothing_found() -> None:
     assert extract_retry_after(Exception("some other failure")) is None
+
+
+_SESSION_LIMIT = "You've hit your session limit \u00b7 resets {} (UTC) (exit code: 1)"
+
+
+@pytest.mark.parametrize(
+    ("reset", "now", "seconds"),
+    [
+        ("3:10pm", datetime(2026, 12, 15, 15, 8, 29, tzinfo=UTC), 91.0),
+        ("6pm", datetime(2026, 12, 10, 16, 0, tzinfo=UTC), 7200.0),
+        ("12am", datetime(2026, 12, 10, 23, 0, tzinfo=UTC), 3600.0),
+        ("1:30am", datetime(2026, 12, 10, 23, 0, tzinfo=UTC), 9000.0),
+        ("12pm", datetime(2026, 12, 10, 11, 0, tzinfo=UTC), 3600.0),
+    ],
+)
+def test_extract_retry_after_reads_reset_time(reset: str, now: datetime, seconds: float) -> None:
+    assert extract_retry_after(Exception(_SESSION_LIMIT.format(reset)), now=now) == seconds
+
+
+@pytest.mark.parametrize(
+    ("reset", "now"),
+    [
+        ("3:10pm", datetime(2026, 12, 15, 15, 10, 20, tzinfo=UTC)),
+        ("11:50pm", datetime(2026, 12, 16, 0, 5, tzinfo=UTC)),
+    ],
+)
+def test_extract_retry_after_reset_just_passed_is_not_tomorrow(reset: str, now: datetime) -> None:
+    assert extract_retry_after(Exception(_SESSION_LIMIT.format(reset)), now=now) == 60.0
+
+
+@pytest.mark.parametrize("reset", ["Dec 22, 5pm", "25:99pm", "soon"])
+def test_extract_retry_after_ignores_reset_it_cannot_read(reset: str) -> None:
+    assert extract_retry_after(Exception(_SESSION_LIMIT.format(reset))) is None
