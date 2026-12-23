@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/jeanclode-hq/jeanclode/compare/v1.15.0...v1.15.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* end LLM failover when the rate limit resets ([#131](https://github.com/jeanclode-hq/jeanclode/issues/131)) ([6994fb7](https://github.com/jeanclode-hq/jeanclode/commit/6994fb7bd88f67bc9af17d18957eeab509842b0f))
+
 ## [1.15.0](https://github.com/jeanclode-hq/jeanclode/compare/v1.14.4...v1.15.0) (2026-12-21)
 
 
