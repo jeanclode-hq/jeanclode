@@ -18,6 +18,7 @@ from claude_agent_sdk import (
     HookContext,
     HookMatcher,
     PreToolUseHookInput,
+    RateLimitEvent,
     ResultMessage,
     SystemMessage,
     ToolResultBlock,
@@ -149,6 +150,7 @@ class BaseAgent:
         structured: dict[str, object] | None = None
         result_message: ResultMessage | None = None
         usage = AgentUsage()
+        limit_resets_at: int | None = None
         ok = True
         started = time.monotonic()
         # tool_use_id -> (tool_name, input, parent_tool_use_id)
@@ -190,6 +192,10 @@ class BaseAgent:
                 elif isinstance(message, SystemMessage) and message.subtype == "init":
                     _log_session_init(agent_name, message.data)
 
+                elif isinstance(message, RateLimitEvent):
+                    rejected = message.rate_limit_info.status == "rejected"
+                    limit_resets_at = message.rate_limit_info.resets_at if rejected else None
+
                 elif isinstance(message, ResultMessage):
                     text = message.result or ""
                     usage = AgentUsage.from_result(
@@ -214,6 +220,8 @@ class BaseAgent:
             credential_id = ctx.env.get("JEANCLODE_LLM_CREDENTIAL_ID")
             if credential_id and isinstance(exc, Exception):
                 exc.llm_credential_id = credential_id  # type: ignore[attr-defined]
+            if limit_resets_at and isinstance(exc, Exception):
+                exc.limit_resets_at = limit_resets_at  # type: ignore[attr-defined]
             raise
         finally:
             ctx.emit(

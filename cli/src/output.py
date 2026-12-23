@@ -19,6 +19,7 @@ import sys
 import time
 from collections import deque
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from rich.console import Console, ConsoleOptions, RenderResult
@@ -31,8 +32,6 @@ from src.agents.schemas import AgentUsage
 
 
 def _timestamp() -> str:
-    from datetime import datetime
-
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
@@ -146,14 +145,32 @@ def emit_error(
 
 
 _RETRY_AFTER_PATTERN = re.compile(r"retry.after[^0-9]{0,10}(\d+(?:\.\d+)?)", re.IGNORECASE)
+_RESETS_AT_PATTERN = re.compile(
+    r"resets (1[0-2]|[1-9])(?::([0-5]\d))?(am|pm) \(UTC\)", re.IGNORECASE
+)
+_MIN_RETRY_AFTER = 60.0
 
 
-def extract_retry_after(exc: BaseException) -> float | None:
+def _parse_reset_time(message: str, now: datetime) -> datetime | None:
+    """Read Claude Code's "resets 3:10pm (UTC)" as the matching instant."""
+    match = _RESETS_AT_PATTERN.search(message)
+    if not match:
+        return None
+    hour = int(match.group(1)) % 12 + (12 if match.group(3).lower() == "pm" else 0)
+    resets_at = now.replace(hour=hour, minute=int(match.group(2) or 0), second=0, microsecond=0)
+    # A limit hit right at its reset names a time already past, not tomorrow's.
+    earliest = now - timedelta(hours=1)
+    return earliest + (resets_at - earliest) % timedelta(days=1)
+
+
+def extract_retry_after(exc: BaseException, *, now: datetime | None = None) -> float | None:
     """Best-effort ``retry-after`` (seconds) from a rate-limit exception.
 
     Tries a ``retry_after`` attribute first (in case the SDK ever surfaces
-    one directly), then falls back to scanning the exception's message —
-    the API error body is folded into ``str(exc)`` upstream. Returns
+    one directly), then a ``retry-after`` in the exception's message — the
+    API error body is folded into ``str(exc)`` upstream — then when the limit
+    resets: ``limit_resets_at``, set by ``BaseAgent`` from the SDK's rate-limit
+    event, or the time Claude Code writes in the message. Returns
     ``None`` when nothing is found; the backend watcher then falls back to
     its own 5-hour default (ADR-010) rather than trusting a guess here.
     """
@@ -166,7 +183,16 @@ def extract_retry_after(exc: BaseException) -> float | None:
             return float(match.group(1))
         except ValueError:
             return None
-    return None
+    now = now or datetime.now(UTC)
+    timestamp = getattr(exc, "limit_resets_at", None)
+    resets_at = (
+        datetime.fromtimestamp(timestamp, UTC)
+        if isinstance(timestamp, int | float)
+        else _parse_reset_time(str(exc), now)
+    )
+    if resets_at is None:
+        return None
+    return max((resets_at - now).total_seconds(), _MIN_RETRY_AFTER)
 
 
 def rate_limited_credential(exc: BaseException) -> str | None:

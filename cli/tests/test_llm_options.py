@@ -2,14 +2,16 @@
 retargeting the fixer session, and the triage prompt wiring (#43)."""
 
 import json
+import time
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest.mock import patch
 
 import pytest
-from claude_agent_sdk import ResultError
+from claude_agent_sdk import RateLimitEvent, RateLimitInfo, ResultError
 
 from src.agents.base import BaseAgent
+from src.output import extract_retry_after
 from src.runtime.bus import EventBus
 from src.runtime.context import RunContext
 from src.runtime.llm_options import (
@@ -146,6 +148,23 @@ async def test_failed_session_carries_its_credential(tmp_path: Path) -> None:
     with patch("src.agents.base.query", side_effect=boom), pytest.raises(ResultError) as info:
         await _chooser(tmp_path)().invoke(_Input(message="hi"), ctx)
     assert info.value.llm_credential_id == "c2"  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(("status", "expected"), [("rejected", 600), ("allowed_warning", None)])
+async def test_rate_limited_session_carries_its_reset(
+    tmp_path: Path, status: str, expected: int | None
+) -> None:
+    resets_at = int(time.time()) + 600
+
+    async def limited(**_: Any) -> Any:
+        info = RateLimitInfo(status=status, resets_at=resets_at)  # type: ignore[arg-type]
+        yield RateLimitEvent(rate_limit_info=info, uuid="u", session_id="s")
+        raise ResultError("rate limited", {"subtype": "success", "api_error_status": 429})
+
+    with patch("src.agents.base.query", side_effect=limited), pytest.raises(ResultError) as info:
+        await _chooser(tmp_path)().invoke(_Input(message="hi"), _ctx(tmp_path))
+    retry_after = extract_retry_after(info.value)
+    assert retry_after == (pytest.approx(expected, abs=5) if expected else None)
 
 
 def test_report_names_the_credential_model_and_reason() -> None:

@@ -217,8 +217,10 @@ Every dispatch path resolves through `add_llm_to_inputs`
 (`api/plugins/container/dispatch_inputs.py`), which walks the pool in priority
 order and skips rows that are `stale` with `stale_until` in the future. The
 CLI echoes the chosen row's id back in its structured 429 log event, and the
-watcher marks that row stale from the response's `retry-after` (5 hours when
-absent — short is the cheap wrong guess).
+watcher marks that row stale from the response's `retry-after` or the reset time
+Claude reports (5 hours when absent — short is the cheap wrong guess). The row
+keeps `status = stale` after `stale_until` elapses: read it through
+`llm_credential_is_stale`, never `status` alone.
 
 When every credential is stale, the two dispatch paths diverge:
 
