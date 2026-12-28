@@ -12,6 +12,6 @@
   "devDependencies": {
     "@hey-api/client-fetch": "^0.8.4",
     "@hey-api/openapi-ts": "^0.73.0",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   }
 }
