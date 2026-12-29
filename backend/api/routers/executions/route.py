@@ -11,13 +11,16 @@ from api.context import get_current_app
 from api.database import run_in_session
 from api.database.execution import db_cancel_running_execution, db_cancel_scheduled_execution
 from api.database.organization import db_get_org_by_id
-from api.models import User
 from api.models.executions import Execution, ExecutionStatus
 from api.models.issues import Issue
 from api.models.pull_requests import PullRequest
 from api.plugins.container.backend import ContainerBackend
 from api.plugins.container.respond_queue import dispatch_next_queued_respond
-from api.routers.auth.dependencies import get_current_user, verify_workspace_access_from_path
+from api.routers.auth.dependencies import (
+    CurrentUser,
+    get_current_user,
+    verify_workspace_access_from_path,
+)
 from api.sse.publishers import publish_execution_event, publish_pull_request_event
 
 from .schemas import CancelExecutionResponse
@@ -76,7 +79,7 @@ def _resolve_container_backend(provider: str) -> ContainerBackend | None:
 )
 async def cancel_execution(
     execution_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> CancelExecutionResponse:
     """Cancel an execution — SCHEDULED (ADR-010), or RUNNING.
 

@@ -16,12 +16,12 @@ from api.database import (
     get_session,
     run_in_session,
 )
-from api.models import User
 from api.models.repositories import MappingMethod
 from api.plugins.faststream import STREAM_MAXLEN, get_faststream_broker
 from api.routers.auth.dependencies import (
+    CurrentUser,
     get_current_user,
-    verify_org_access,
+    verify_org_access_from_body,
 )
 
 from .schemas import (
@@ -43,10 +43,11 @@ router = APIRouter(prefix="/projects", tags=["Source Projects"])
 )
 def list_source_projects(
     org_id: uuid.UUID = Query(..., description="Organization ID"),
-    current_user: User = Depends(verify_org_access),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> list[SentryProjectResponse]:
     """List synced source projects for an organization."""
+    verify_org_access_from_body(db, current_user, org_id)
     projects = db_get_repositories_by_org(db, org_id)
     return [
         SentryProjectResponse(
@@ -68,7 +69,7 @@ def list_source_projects(
 )
 async def resolve_mappings(
     org_id: uuid.UUID = Query(..., description="Sentry Organization ID"),
-    current_user: User = Depends(verify_org_access),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> JSONResponse:
     """Queue auto-resolution of project-to-repo mappings.
 
@@ -78,6 +79,7 @@ async def resolve_mappings(
     """
 
     def _check(db: Session) -> None:
+        verify_org_access_from_body(db, current_user, org_id)
         org = db_get_org_by_id(db, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organization not found")

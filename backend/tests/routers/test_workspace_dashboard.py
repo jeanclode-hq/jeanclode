@@ -16,7 +16,7 @@ from api.models.pull_requests import PullRequest
 from api.models.repositories import Repository
 from api.sse.publishers import publish_execution_event
 from api.sse.stats_cache import get_cached_stats, invalidate_stats, store_stats
-from tests.routers.test_pool_usage import _peak_checked_out
+from tests.routers.test_pool_usage import _checkouts
 from tests.routers.test_workspaces import _setup_workspace_with_stats
 
 
@@ -273,8 +273,8 @@ def test_dashboard_reads_hold_one_connection(auth_client, app, mock_auth, fake_r
     ids = _executions_fixture(app, mock_auth.id)
 
     for path in ("stats", "stats", "executions/active"):
-        peak = _peak_checked_out(
+        peak, total = _checkouts(
             app,
             lambda path=path: auth_client.get(f"/workspaces/{ids['ws']}/{path}").raise_for_status(),
         )
-        assert peak == 1
+        assert (peak, total) == (1, 1)

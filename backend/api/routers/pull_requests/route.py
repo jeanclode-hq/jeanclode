@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from api.database import (
     db_get_pull_request_by_id,
+    db_get_user_with_identities,
     db_get_workspace_pull_requests,
     db_has_active_pr_execution,
     db_list_pr_repositories,
@@ -18,11 +19,15 @@ from api.database import (
 )
 from api.database.execution import db_create_execution, db_update_execution_status
 from api.database.organization import db_get_org_by_id
-from api.models import User
 from api.models.executions import ExecutionStatus, ExecutionTrigger, ExecutionWorkflow
 from api.models.settings import RepoSettings
 from api.plugins.faststream import STREAM_MAXLEN, get_faststream_broker
-from api.routers.auth.dependencies import get_current_user, verify_workspace_access_from_path
+from api.routers.auth.dependencies import (
+    CurrentUser,
+    get_current_user,
+    get_current_user_id,
+    verify_workspace_access_from_path,
+)
 from api.routers.base_schema import ListPaginatedResponse, PaginationMeta
 from api.routers.issues.schemas import RepoOption, RepoOptionPage
 from api.sse.publishers import publish_pull_request_event
@@ -78,7 +83,7 @@ def list_pull_requests(
     ),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(25, ge=5, le=200, description="Items per page"),
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> ListPaginatedResponse[PullRequestResponse]:
     """List pull requests for a workspace."""
@@ -123,7 +128,7 @@ def list_pull_request_repositories(
     search: str | None = Query(None, description="Case-insensitive name filter"),
     page: int = Query(1, ge=1, description="1-indexed page"),
     limit: int = Query(25, ge=1, le=200, description="Page size"),
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> RepoOptionPage:
     """One page of distinct repositories that have pull requests, for the repo filter dropdown.
@@ -157,7 +162,7 @@ def list_pull_request_repositories(
 async def trigger_pr_workflow(
     pr_id: uuid.UUID,
     workflow: str,
-    current_user: User = Depends(get_current_user),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
 ) -> ReviewTriggerResponse:
     """Manually trigger a REVIEW or SUMMARY workflow on a PR.
 
@@ -173,6 +178,10 @@ async def trigger_pr_workflow(
         )
 
     def _queue(db: Session) -> _QueuedPrDispatch:
+        current_user = db_get_user_with_identities(db, current_user_id)
+        if not current_user:
+            raise HTTPException(status_code=401, detail="User not found")
+
         pr = db_get_pull_request_by_id(db, pr_id)
         if not pr:
             raise HTTPException(status_code=404, detail="Pull request not found")

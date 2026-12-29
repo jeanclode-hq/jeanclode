@@ -23,7 +23,6 @@ from api.database.execution import (
     db_get_latest_execution_for_issue,
     db_has_active_execution,
 )
-from api.models import User
 from api.models.executions import ExecutionStatus, ExecutionTrigger, ExecutionWorkflow
 from api.models.issues import TriageResult
 from api.models.organizations import Organization
@@ -31,7 +30,11 @@ from api.models.repositories import Repository
 from api.models.settings import RepoSettings
 from api.plugins.faststream import STREAM_MAXLEN, get_faststream_broker
 from api.plugins.sentry.consumer import ManualDispatchEvent
-from api.routers.auth.dependencies import get_current_user, verify_workspace_access
+from api.routers.auth.dependencies import (
+    CurrentUser,
+    get_current_user,
+    verify_workspace_access_from_path,
+)
 from api.routers.base_schema import ListPaginatedResponse, PaginationMeta
 from api.sse.publishers import publish_execution_event
 
@@ -77,10 +80,11 @@ def list_issues(
     ),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(25, ge=5, le=200, description="Items per page"),
-    current_user: User = Depends(verify_workspace_access),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> ListPaginatedResponse[IssueResponse]:
     """List issues for a workspace with filters and pagination."""
+    verify_workspace_access_from_path(db, current_user, workspace_id)
     status_list = [s.strip() for s in status.split(",") if s.strip()] if status else None
     execution_status_list = (
         [s.strip() for s in execution_status.split(",") if s.strip()] if execution_status else None
@@ -126,7 +130,7 @@ def list_issue_repositories(
     search: str | None = Query(None, description="Case-insensitive name filter"),
     page: int = Query(1, ge=1, description="1-indexed page"),
     limit: int = Query(25, ge=1, le=200, description="Page size"),
-    current_user: User = Depends(verify_workspace_access),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> RepoOptionPage:
     """One page of distinct repositories/projects that have issues, for the repo filter dropdown.
@@ -135,6 +139,7 @@ def list_issue_repositories(
     workspaces with many repositories — callers page through until
     ``has_more`` is false.
     """
+    verify_workspace_access_from_path(db, current_user, workspace_id)
     repos, total = db_list_issue_repositories(
         db,
         workspace_id,
@@ -160,7 +165,7 @@ def list_issue_repositories(
 )
 def get_issue(
     issue_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> IssueDetailResponse:
     """Get issue detail."""
@@ -188,7 +193,7 @@ def get_issue(
 )
 def retry_issue(
     issue_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> IssueResponse:
     """Retry a failed issue — sets triage_result back to actionable."""
@@ -222,7 +227,7 @@ def retry_issue(
 )
 def dismiss_issue(
     issue_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> IssueResponse:
     """Dismiss an issue by setting triage_result to NOT_ACTIONABLE."""
@@ -245,7 +250,7 @@ def dismiss_issue(
 )
 async def fix_issue(
     issue_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> FixTriggerResponse:
     """Manually trigger a fix for an issue — launches a single CLI container."""
 
@@ -338,7 +343,7 @@ async def fix_issue(
 )
 async def resolve_issue(
     issue_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> FixTriggerResponse:
     """Manually trigger an issue-resolve run for a GitHub/GitLab issue."""
 

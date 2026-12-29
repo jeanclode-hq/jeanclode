@@ -12,10 +12,9 @@ from api.database import (
     db_update_org,
 )
 from api.database.workspace import db_is_workspace_member
-from api.models import User
 from api.models.settings import BackfillScope, SentryOrgSettings
 from api.plugins.faststream import STREAM_MAXLEN, get_faststream_broker
-from api.routers.auth.dependencies import get_current_user
+from api.routers.auth.dependencies import CurrentUser, get_current_user
 
 from .schemas import (
     LinkSentrySourceRequest,
@@ -49,7 +48,7 @@ def _settings_with_backfill(current: dict | None, scope: BackfillScope | None) -
 )
 async def link_sentry_source(
     request: LinkSentrySourceRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> SentrySourceResponse:
     """Link a Sentry organization to a workspace.
 

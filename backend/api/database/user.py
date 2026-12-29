@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from api.database.identity import db_get_or_create_provider_identity
 from api.models.organizations import OrgMembership
@@ -117,3 +117,22 @@ def db_create_or_update_user(
     db.refresh(user)
     db.refresh(identity)
     return user, is_new_user
+
+
+def db_get_user_with_identities(db: Session, user_id: UUID) -> User | None:
+    """Load a user with their identities eagerly in the caller's session.
+
+    Identity rows are authorization input, so callers that read them load them
+    fresh from the database instead of trusting anything cached in a session.
+    """
+    return db.query(User).options(selectinload(User.identities)).filter(User.id == user_id).first()
+
+
+def db_delete_user(db: Session, user_id: UUID) -> bool:
+    """Delete a user row (their identities and memberships cascade)."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        return False
+    db.delete(user)
+    db.commit()
+    return True

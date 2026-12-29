@@ -15,13 +15,13 @@ from api.database import (
     db_get_descendant_orgs,
     db_get_org_by_external_id,
     db_get_repository_by_org_and_external_id,
+    db_get_user_with_identities,
     db_upsert_org_with_ancestors,
 )
-from api.models import User
 from api.models.organizations import OrgMembership
 from api.plugins.faststream import STREAM_MAXLEN, get_faststream_broker
 from api.plugins.gitlab.schemas import GitlabTokenType
-from api.routers.auth.dependencies import get_current_user
+from api.routers.auth.dependencies import get_current_user_id
 from api.routers.orgs.schemas import SyncOrgMembersMessage
 
 from .schemas import (
@@ -76,7 +76,7 @@ def _extract_project_id_from_username(username: str) -> str:
 )
 async def add_gitlab_source(
     request: AddGitLabSourceRequest,
-    current_user: User = Depends(get_current_user),
+    current_user_id: UUID = Depends(get_current_user_id),
 ) -> GitLabSourceResponse:
     """Add a GitLab source by providing a Group or Project Access Token.
 
@@ -106,9 +106,9 @@ async def add_gitlab_source(
     token_type = gitlab_plugin.get_token_type(token_data)
 
     if token_type == GitlabTokenType.GROUP_ACCESS_TOKEN:
-        return await _handle_group_token(request, token_data, app, current_user)
+        return await _handle_group_token(request, token_data, app, current_user_id)
     elif token_type == GitlabTokenType.PROJECT_ACCESS_TOKEN:
-        return await _handle_project_token(request, token_data, app, current_user)
+        return await _handle_project_token(request, token_data, app, current_user_id)
     else:
         raise HTTPException(
             status_code=400,
@@ -116,7 +116,7 @@ async def add_gitlab_source(
         )
 
 
-async def _handle_group_token(request, token_data, app, current_user):
+async def _handle_group_token(request, token_data, app, current_user_id):
     """Handle a group access token — creates org and syncs all repos."""
     gitlab_plugin = app.gitlab
     db_plugin = app.database
@@ -140,6 +140,10 @@ async def _handle_group_token(request, token_data, app, current_user):
     installation_id = f"gitlab-group-{group_info['id']}"
 
     with db_plugin.session() as db:
+        current_user = db_get_user_with_identities(db, current_user_id)
+        if not current_user:
+            raise HTTPException(status_code=401, detail="User not found")
+
         existing_org = db_get_org_by_external_id(
             db, external_org_id, provider="gitlab", base_url=request.gitlab_url
         )
@@ -249,7 +253,7 @@ async def _handle_group_token(request, token_data, app, current_user):
     )
 
 
-async def _handle_project_token(request, token_data, app, current_user):
+async def _handle_project_token(request, token_data, app, current_user_id):
     """Handle a project access token — creates org + single repo."""
     gitlab_plugin = app.gitlab
     db_plugin = app.database
@@ -279,6 +283,10 @@ async def _handle_project_token(request, token_data, app, current_user):
     external_repo_id = str(project_info["id"])
 
     with db_plugin.session() as db:
+        current_user = db_get_user_with_identities(db, current_user_id)
+        if not current_user:
+            raise HTTPException(status_code=401, detail="User not found")
+
         existing_org = db_get_org_by_external_id(
             db, namespace_id, provider="gitlab", base_url=request.gitlab_url
         )

@@ -39,9 +39,9 @@ from api.database import (
     db_update_mcp_server,
     get_session,
 )
-from api.models import Credential, McpServer, User
+from api.models import Credential, McpServer
 from api.models.connectors import AuthType, SubjectType
-from api.routers.auth.dependencies import get_current_user, verify_org_access_from_body
+from api.routers.auth.dependencies import CurrentUser, get_current_user, verify_org_access_from_body
 from api.routers.connectors.utils import credential_to_status
 
 from .schemas import (
@@ -133,7 +133,7 @@ def _verify_subject(
 )
 def list_mcp_servers(
     org_id: uuid.UUID = Query(..., description="Organization ID"),
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> list[McpServerResponse]:
     verify_org_access_from_body(db, current_user, org_id)
@@ -153,7 +153,7 @@ def list_mcp_servers(
 )
 def create_mcp_server(
     request: CreateMcpServerRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> McpServerResponse:
     """Register a remote MCP server for an org.
@@ -184,7 +184,7 @@ def create_mcp_server(
 def update_mcp_server(
     mcp_server_id: uuid.UUID,
     request: UpdateMcpServerRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> McpServerResponse:
     server = db_get_mcp_server_by_id(db, mcp_server_id)
@@ -212,7 +212,7 @@ def update_mcp_server(
 )
 def delete_mcp_server(
     mcp_server_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> None:
     server = db_get_mcp_server_by_id(db, mcp_server_id)
@@ -236,7 +236,7 @@ def list_credentials(
     org_id: uuid.UUID = Query(..., description="Organization ID"),
     subject_type: SubjectType = Query(...),
     subject_id: uuid.UUID = Query(...),
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> list[CredentialStatus]:
     """A subject's auths, oldest first. Status only — secrets are never returned."""
@@ -255,7 +255,7 @@ def list_credentials(
 )
 def write_credential(
     request: WriteCredentialRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> CredentialStatus:
     """Add an auth to a subject, or replace one by ``credential_id``. Token in,
@@ -376,7 +376,7 @@ def write_credential(
 )
 def delete_credential(
     credential_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> None:
     cred = db_get_credential_by_id(db, credential_id)

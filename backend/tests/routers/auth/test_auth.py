@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from api.models import Base, ProviderIdentity, User
 from api.plugins.web.session import SessionData
+from api.services.users import delete_user_account
 
 
 @pytest.fixture
@@ -331,3 +332,62 @@ async def test_login_callback_no_membership_leaves_last_workspace_id_unset(
         updated = db.query(User).filter(User.id == user_id).first()
         assert updated is not None
         assert updated.last_workspace_id is None
+
+
+def test_disconnect_provider_reflected_on_next_request(auth_test_client, test_user, app):
+    """Unlinking an identity is visible on the very next request (fresh load)."""
+    with app.database.session() as db:
+        db.add(
+            ProviderIdentity(
+                provider="gitlab",
+                external_id="67890",
+                username="gitlabuser",
+                user_id=test_user.id,
+            )
+        )
+        db.commit()
+
+    before = auth_test_client.get("/auth/me")
+    assert before.status_code == 200
+    assert before.json()["gitlab_username"] == "gitlabuser"
+
+    disconnected = auth_test_client.delete("/auth/providers/gitlab")
+    assert disconnected.status_code == 200
+    assert disconnected.json()["profile"]["gitlab_username"] is None
+
+    after = auth_test_client.get("/auth/me")
+    assert after.status_code == 200
+    assert after.json()["gitlab_username"] is None
+
+
+async def test_delete_user_account_revokes_sessions(app, test_user):
+    """Deleting a user removes their sessions explicitly (auth no longer loads the DB)."""
+    session_plugin = app.web.sessions
+
+    with patch.object(session_plugin, "delete_all_for_user", new_callable=AsyncMock) as revoke:
+        deleted = await delete_user_account(test_user.id)
+
+    assert deleted is True
+    revoke.assert_awaited_once_with(test_user.id)
+    with app.database.session() as db:
+        assert db.query(User).filter(User.id == test_user.id).first() is None
+
+
+async def test_delete_user_account_unknown_user_revokes_nothing(app, _tables):
+    """Deleting an unknown user is a no-op and leaves sessions alone."""
+    session_plugin = app.web.sessions
+
+    with patch.object(session_plugin, "delete_all_for_user", new_callable=AsyncMock) as revoke:
+        deleted = await delete_user_account(uuid4())
+
+    assert deleted is False
+    revoke.assert_not_awaited()
+
+
+async def test_deleted_user_cannot_authenticate(auth_test_client, test_user, app):
+    """After the account is deleted even a full-user endpoint answers 401."""
+    with patch.object(app.web.sessions, "delete_all_for_user", new_callable=AsyncMock):
+        await delete_user_account(test_user.id)
+
+    response = auth_test_client.get("/auth/me")
+    assert response.status_code == 401

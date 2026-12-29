@@ -11,6 +11,7 @@ from api.database import (
     db_ensure_org_membership,
     db_get_orgs_by_workspace,
     db_get_source_orgs,
+    db_get_user_with_identities,
     db_get_workspace_stats,
     get_session,
     run_in_session,
@@ -30,10 +31,14 @@ from api.database.workspace import (
     db_get_workspaces_by_user,
     db_is_workspace_member,
 )
-from api.models import User
 from api.models.executions import Execution
 from api.models.organizations import OrgMembership
-from api.routers.auth.dependencies import get_current_user, verify_workspace_access_from_path
+from api.routers.auth.dependencies import (
+    CurrentUser,
+    get_current_user,
+    get_current_user_id,
+    verify_workspace_access_from_path,
+)
 from api.sse.stats_cache import get_cached_stats, store_stats
 
 from .schemas import (
@@ -72,7 +77,7 @@ def _slugify(name: str) -> str:
     response_model=WorkspaceListResponse,
 )
 def list_workspaces(
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> WorkspaceListResponse:
     """List all workspaces the current user is a member of."""
@@ -99,7 +104,7 @@ def list_workspaces(
 )
 def create_workspace(
     request: CreateWorkspaceRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> WorkspaceResponse:
     """Create a new workspace and add the current user as owner."""
@@ -130,7 +135,7 @@ def create_workspace(
 )
 def finalize_workspace_onboarding(
     workspace_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
     db: Session = Depends(get_session),
 ) -> dict[str, str]:
     """Finalize onboarding — create memberships and queue membership sync.
@@ -139,6 +144,10 @@ def finalize_workspace_onboarding(
     memberships for the connecting user, then queues background tasks
     for membership sync.
     """
+    current_user = db_get_user_with_identities(db, current_user_id)
+    if not current_user:
+        raise HTTPException(status_code=401, detail="User not found")
+
     if not db_is_workspace_member(db, workspace_id, current_user.id):
         raise HTTPException(status_code=403, detail="Not a member of this workspace")
 
@@ -177,7 +186,7 @@ def list_workspace_members(
     workspace_id: uuid.UUID,
     page: int = 1,
     limit: int = 20,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> WorkspaceMembersResponse:
     """List paginated workspace members."""
@@ -215,7 +224,7 @@ def list_workspace_members(
 )
 def get_sources(
     workspace_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> WorkspaceSourcesResponse:
     """Get connected sources for a workspace."""
@@ -247,7 +256,7 @@ def get_sources(
 )
 async def get_stats(
     workspace_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> WorkspaceStatsResponse:
     """Stat cards for the dashboard, issues and PR pages."""
     cached, version = await get_cached_stats(str(workspace_id))
@@ -346,7 +355,7 @@ def get_executions(
     status: str | None = None,
     page: int = 1,
     limit: int = 12,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> WorkspaceExecutionsResponse:
     """Get paginated executions for the dashboard grid."""
@@ -371,7 +380,7 @@ def get_executions(
 )
 async def get_active_executions(
     workspace_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> ActiveExecutionsResponse:
     """Running then queued executions for the dashboard, in one query."""
 
@@ -390,7 +399,7 @@ async def get_active_executions(
 )
 def get_leaderboards(
     workspace_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> LeaderboardsResponse:
     """Get all leaderboards for the dashboard."""

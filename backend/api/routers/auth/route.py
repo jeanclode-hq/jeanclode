@@ -9,18 +9,17 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from api.context import get_current_app
-from api.database import get_session
+from api.database import get_session, run_in_session
 from api.database.identity import (
     db_count_user_identities,
     db_get_identity_by_external_id,
     db_get_or_create_provider_identity,
     db_unlink_identity_from_user,
 )
-from api.database.user import db_get_user_by_email
+from api.database.user import db_get_user_by_email, db_get_user_with_identities
 from api.database.workspace import db_get_workspaces_by_user, db_is_workspace_member
-from api.models import User
 
-from .dependencies import get_current_user, require_provider_enabled
+from .dependencies import get_current_user_id, require_provider_enabled
 from .enums import OAuthProvider
 from .schemas import (
     DisconnectProviderResponse,
@@ -225,9 +224,19 @@ async def oauth_callback(provider: OAuthProvider, request: Request) -> RedirectR
     name="get_current_user_profile",
     response_model=UserProfile,
 )
-async def get_me(current_user: User = Depends(get_current_user)) -> UserProfile:
+async def get_me(
+    current_user_id: UUID = Depends(get_current_user_id),
+) -> UserProfile:
     """Get current authenticated user profile."""
-    return UserProfile.from_user(current_user)
+    app = get_current_app()
+    if not app.database:
+        raise HTTPException(status_code=503, detail="Database not available")
+
+    user = await run_in_session(lambda db: db_get_user_with_identities(db, current_user_id))
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+
+    return UserProfile.from_user(user)
 
 
 @router.patch(
@@ -238,11 +247,13 @@ async def get_me(current_user: User = Depends(get_current_user)) -> UserProfile:
 )
 def update_profile(
     request_body: UpdateProfileRequest,
-    current_user: User = Depends(get_current_user),
+    current_user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_session),
 ) -> UpdateProfileResponse:
     """Update current user's profile."""
-    current_user = db.merge(current_user)
+    current_user = db_get_user_with_identities(db, current_user_id)
+    if not current_user:
+        raise HTTPException(status_code=401, detail="User not found")
 
     if request_body.email is not None:
         email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
@@ -321,7 +332,7 @@ async def logout(request: Request) -> Response:
 async def link_provider(
     provider: OAuthProvider,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user_id: UUID = Depends(get_current_user_id),
 ) -> RedirectResponse:
     """Initiate OAuth flow to link an additional provider to the current user."""
     await require_provider_enabled(provider)
@@ -331,6 +342,10 @@ async def link_provider(
         raise RuntimeError("Web plugin not enabled")
 
     frontend_url = app.web.config.frontend_url
+
+    current_user = await run_in_session(lambda db: db_get_user_with_identities(db, current_user_id))
+    if not current_user:
+        raise HTTPException(status_code=401, detail="User not found")
 
     identity = current_user.get_identity(provider.value)
     if identity:
@@ -355,10 +370,14 @@ async def link_provider(
 )
 def disconnect_provider(
     provider: OAuthProvider,
-    current_user: User = Depends(get_current_user),
+    current_user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_session),
 ) -> DisconnectProviderResponse:
     """Disconnect a provider from the user's account (min 1 remaining)."""
+    current_user = db_get_user_with_identities(db, current_user_id)
+    if not current_user:
+        raise HTTPException(status_code=401, detail="User not found")
+
     identity_count = db_count_user_identities(db, current_user.id)
 
     if identity_count <= 1:
@@ -378,7 +397,6 @@ def disconnect_provider(
     if not success:
         raise HTTPException(status_code=500, detail="Failed to disconnect provider")
 
-    current_user = db.merge(current_user)
     db.refresh(current_user)
 
     return DisconnectProviderResponse(

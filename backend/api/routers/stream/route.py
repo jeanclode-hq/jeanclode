@@ -13,8 +13,7 @@ from collections.abc import AsyncGenerator
 from fastapi import APIRouter, Depends, Query
 from sse_starlette.sse import EventSourceResponse
 
-from api.models import User
-from api.routers.auth.dependencies import verify_workspace_access
+from api.routers.auth.dependencies import CurrentUser, verify_workspace_access
 from api.sse import EventType, make_sse_event, sse_manager
 
 logger = logging.getLogger(__name__)
@@ -33,7 +32,7 @@ router = APIRouter(tags=["Stream"])
 )
 async def stream_events(
     workspace_id: str = Query(..., description="Workspace ID to subscribe to"),
-    current_user: User = Depends(verify_workspace_access),
+    current_user: CurrentUser = Depends(verify_workspace_access),
 ) -> EventSourceResponse:
     """SSE endpoint for streaming workspace events to a client."""
     client_id = str(uuid.uuid4())

@@ -6,12 +6,12 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from api.database import db_get_issue_by_id
-from api.models import User
 from api.models.executions import ISSUE_STATUS_WORKFLOWS
 from api.models.organizations import Organization
 from api.models.repositories import Repository
 from api.models.settings import RepoSettings
 from api.models.workspaces import WorkspaceMembership
+from api.routers.auth.dependencies import CurrentUser
 
 from .schemas import ExecutionSummary, IssueDetailResponse, IssueResponse, PullRequestSummary
 
@@ -130,7 +130,7 @@ def issue_to_detail(
 def verify_issue_workspace_access(
     db: Session,
     issue_id: uuid.UUID,
-    user: User,
+    user: CurrentUser,
 ) -> None:
     """Verify the user has workspace access to the issue's workspace.
 
