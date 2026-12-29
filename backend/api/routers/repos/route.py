@@ -18,12 +18,11 @@ from api.database import (
     db_unlink_repos,
     get_session,
 )
-from api.models import User
 from api.models.repositories import Repository
 from api.models.settings import RepoSettings
 from api.routers.auth.dependencies import (
+    CurrentUser,
     get_current_user,
-    verify_org_access,
     verify_org_access_from_body,
 )
 
@@ -73,7 +72,7 @@ def list_repos(
     page: int = Query(1, ge=1, description="1-indexed page"),
     limit: int = Query(25, ge=1, le=200, description="Page size"),
     search: str | None = Query(None, description="Case-insensitive name filter"),
-    current_user: User = Depends(verify_org_access),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> RepoPage:
     """One page of an organization's repositories, name-ordered.
@@ -82,6 +81,7 @@ def list_repos(
     callers that genuinely need every repo page through until ``has_more`` is
     false.
     """
+    verify_org_access_from_body(db, current_user, org_id)
     repos, total = db_list_repositories_by_org(db, org_id, page=page, limit=limit, search=search)
     related_by_repo = db_get_related_repos_bulk(db, [repo.id for repo in repos])
     return RepoPage(
@@ -100,7 +100,7 @@ def list_repos(
 )
 def lookup_repos(
     ids: list[uuid.UUID] = Query(default_factory=list, description="Repository IDs to resolve"),
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> list[RelatedRepo]:
     """Resolve repository ids to names, for settings that store ids.
@@ -126,7 +126,7 @@ def lookup_repos(
 )
 def bulk_update_repo_settings(
     request: BulkRepoSettingsRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> BulkRepoSettingsResponse:
     """Enable or disable triggers on every repository of an organization.
@@ -150,7 +150,7 @@ def bulk_update_repo_settings(
 def update_repo_settings(
     repo_id: uuid.UUID,
     request: RepoSettings,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> RepoSettings:
     """Update settings for a repository (e.g. enable/disable triggers)."""
@@ -176,7 +176,7 @@ def update_repo_settings(
 def link_related_repo(
     repo_id: uuid.UUID,
     request: LinkRepoRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> list[RelatedRepo]:
     """Group two GitHub/GitLab repos together — both get cloned into the same
@@ -214,7 +214,7 @@ def link_related_repo(
 def unlink_related_repo(
     repo_id: uuid.UUID,
     related_repo_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> list[RelatedRepo]:
     """Remove a repo-group link between two repos."""

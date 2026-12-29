@@ -134,8 +134,10 @@ from api.database.repository import (
 )
 from api.database.user import (
     db_create_or_update_user,
+    db_delete_user,
     db_get_user_by_email,
     db_get_user_by_id,
+    db_get_user_with_identities,
 )
 from api.database.workspace import (
     db_create_workspace,
@@ -153,6 +155,8 @@ __all__ = [
     "run_in_session",
     # User functions
     "db_create_or_update_user",
+    "db_delete_user",
+    "db_get_user_with_identities",
     "db_get_user_by_email",
     "db_get_user_by_id",
     # Identity functions

@@ -1,10 +1,11 @@
 """FastAPI dependencies for authentication and authorization."""
 
 import logging
+from dataclasses import dataclass
 from uuid import UUID
 
 from fastapi import Cookie, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from api.context import get_current_app
 from api.database.organization import db_get_org_by_id
@@ -15,6 +16,18 @@ from api.plugins.web.session import SessionManager
 from .enums import OAuthProvider
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentUser:
+    """The authenticated caller as carried by the session: a user id only.
+
+    Identities and profile fields are authorization input and are never cached
+    in the session. Handlers that read them load the full ``User`` fresh from
+    the database in their own session (``db_get_user_with_identities``).
+    """
+
+    id: UUID
 
 
 def _get_sessions() -> SessionManager:
@@ -30,16 +43,13 @@ def _get_sessions() -> SessionManager:
 # =============================================================================
 
 
-async def get_current_user(
+async def get_current_user_id(
     jeanclode_session: str | None = Cookie(None),
-) -> User:
-    """Dependency to get the current authenticated user from Redis session.
-
-    Reads session ID from cookie, looks up session in Redis,
-    loads user from DB with eager-loaded identities.
+) -> UUID:
+    """Authenticated user id from the Redis session — no database round trip.
 
     Raises:
-        HTTPException: If not authenticated or user not found
+        HTTPException: If not authenticated or the session is invalid
     """
     if not jeanclode_session:
         raise HTTPException(
@@ -55,21 +65,22 @@ async def get_current_user(
 
     await sessions.refresh(jeanclode_session, session_data)
 
-    user_id = UUID(session_data.user_id)
-    app = get_current_app()
-    if not app.database:
-        raise HTTPException(status_code=503, detail="Database not available")
+    try:
+        return UUID(session_data.user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=401, detail="Session expired or invalid") from e
 
-    def _load(db: Session) -> User | None:
-        return (
-            db.query(User).options(selectinload(User.identities)).filter(User.id == user_id).first()
-        )
 
-    user = await app.database.run_in_session(_load)
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
+async def get_current_user(
+    current_user_id: UUID = Depends(get_current_user_id),
+) -> CurrentUser:
+    """The authenticated caller for handlers that only need ``current_user.id``.
 
-    return user
+    No database work happens here: handlers that check workspace/org membership
+    already query it per request, and handlers that read identities or profile
+    fields load the user fresh in their own session.
+    """
+    return CurrentUser(id=current_user_id)
 
 
 async def require_provider_enabled(provider: OAuthProvider) -> None:
@@ -89,8 +100,8 @@ async def require_provider_enabled(provider: OAuthProvider) -> None:
 
 async def verify_workspace_access(
     workspace_id: str = Query(..., description="Workspace ID"),
-    current_user: User = Depends(get_current_user),
-) -> User:
+    current_user: CurrentUser = Depends(get_current_user),
+) -> CurrentUser:
     """Dependency that verifies the user is a member of the given workspace.
 
     Returns:
@@ -139,8 +150,8 @@ def _org_workspace_id(db: Session, org_id: UUID) -> UUID:
 
 async def verify_org_access(
     org_id: UUID = Query(..., description="Organization ID"),
-    current_user: User = Depends(get_current_user),
-) -> User:
+    current_user: CurrentUser = Depends(get_current_user),
+) -> CurrentUser:
     """Dependency that verifies the user is a member of the org's workspace.
 
     Returns:
@@ -169,7 +180,7 @@ async def verify_org_access(
 # users the pool can serve, and exhausting it under an ordinary burst.
 
 
-def verify_org_access_from_body(db: Session, user: User, org_id: UUID) -> None:
+def verify_org_access_from_body(db: Session, user: User | CurrentUser, org_id: UUID) -> None:
     """Check org access when org_id comes from a path param or request body.
 
     Call this inside the route handler after extracting the param, passing the
@@ -182,7 +193,9 @@ def verify_org_access_from_body(db: Session, user: User, org_id: UUID) -> None:
         raise HTTPException(status_code=403, detail="You don't have access to this organization")
 
 
-def verify_workspace_access_from_path(db: Session, user: User, workspace_id: UUID) -> None:
+def verify_workspace_access_from_path(
+    db: Session, user: User | CurrentUser, workspace_id: UUID
+) -> None:
     """Check workspace access when workspace_id comes from a path param.
 
     Call this inside the route handler after extracting the path param,

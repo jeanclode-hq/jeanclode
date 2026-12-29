@@ -20,6 +20,7 @@ from api.database import (
     db_get_org_stats,
     db_get_source_orgs,
     db_get_subgroup_repo_counts,
+    db_get_user_with_identities,
     db_is_workspace_member,
     db_resolve_org_token,
     db_update_org,
@@ -27,13 +28,14 @@ from api.database import (
     run_in_session,
 )
 from api.database.organization import db_resolve_org_settings
-from api.models import User
 from api.models.organizations import Organization, OrgMembership
 from api.models.settings import OrgSettings, get_settings_model, merge_settings
 from api.plugins.container.related import MAX_PACKED_SUBGROUP_REPOS
 from api.plugins.faststream import STREAM_MAXLEN, get_faststream_broker
 from api.routers.auth.dependencies import (
+    CurrentUser,
     get_current_user,
+    get_current_user_id,
     verify_org_access_from_body,
 )
 from api.routers.sources.gitlab.schemas import (
@@ -93,7 +95,7 @@ def _to_response(db: Session, org: Organization) -> OrgResponse:
 def list_organizations(
     workspace_id: uuid.UUID,
     provider: list[str] | None = Query(None, description="Filter by provider(s)"),
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> list[OrgResponse]:
     """List all organizations in a workspace, optionally filtered by provider.
@@ -120,7 +122,7 @@ def list_organizations(
 )
 def claim_organization(
     request: ClaimOrgRequest,
-    current_user: User = Depends(get_current_user),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
     db: Session = Depends(get_session),
 ) -> OrgResponse:
     """Claim an orphaned organization into a workspace.
@@ -129,6 +131,10 @@ def claim_organization(
     no workspace. The frontend calls this to assign it to the user's
     current workspace.
     """
+    current_user = db_get_user_with_identities(db, current_user_id)
+    if not current_user:
+        raise HTTPException(status_code=401, detail="User not found")
+
     if not db_is_workspace_member(db, request.workspace_id, current_user.id):
         raise HTTPException(status_code=403, detail="Not a member of this workspace")
 
@@ -176,7 +182,7 @@ def claim_organization(
 )
 def get_organization(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> OrgResponse:
     """Get organization details."""
@@ -197,7 +203,7 @@ def get_organization(
 def update_organization(
     org_id: uuid.UUID,
     request: UpdateOrgRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> OrgResponse:
     """Update an organization."""
@@ -223,7 +229,7 @@ def update_organization(
 )
 async def delete_organization(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, str]:
     """Delete an organization and uninstall from the provider if applicable."""
 
@@ -271,7 +277,7 @@ async def delete_organization(
 )
 async def sync_organization_repositories(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> SyncOrgRepositoriesResponse:
     """Re-scan the provider for repositories this org should have.
 
@@ -342,7 +348,7 @@ async def sync_organization_repositories(
 )
 def list_organization_members(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> OrgMembersResponse:
     """List the org's provider members — the candidates for the notify picker.
@@ -380,7 +386,7 @@ def list_organization_members(
 )
 def list_organization_subgroups(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> OrgSubgroupsResponse:
     """Subgroups below this org, with their direct repo counts.
@@ -411,7 +417,7 @@ def list_organization_subgroups(
 )
 def get_organization_settings(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> OrgSettings:
     """Get settings for an organization (fills defaults for missing keys)."""
@@ -432,7 +438,7 @@ def get_organization_settings(
 )
 def get_organization_network_hosts(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> NetworkHostsResponse:
     """Every host a run of this git org can reach through the security proxy."""
@@ -455,7 +461,7 @@ def get_organization_network_hosts(
 async def update_organization_settings(
     org_id: uuid.UUID,
     request: OrgSettings,
-    current_user: User = Depends(get_current_user),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
 ) -> OrgSettings:
     """Update settings for an organization.
 
@@ -467,6 +473,9 @@ async def update_organization_settings(
     def _write(
         db: Session,
     ) -> tuple[OrgSettings, _HookSyncPlan | None, list[GitLabProjectHookTeardown]]:
+        current_user = db_get_user_with_identities(db, current_user_id)
+        if not current_user:
+            raise HTTPException(status_code=401, detail="User not found")
         verify_org_access_from_body(db, current_user, org_id)
 
         org = db_get_org_by_id(db, org_id)
@@ -638,7 +647,7 @@ async def _publish_gitlab_project_hook_teardown(
 )
 def get_stats(
     org_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> OrgStatsResponse:
     """Get per-organization stats for the dashboard."""

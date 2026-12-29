@@ -7,10 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.context import get_current_app
 from api.database import db_get_org_by_id
-from api.models import User
 from api.models.settings import BackfillScope, SentryOrgSettings
 from api.plugins.faststream import STREAM_MAXLEN, get_faststream_broker
-from api.routers.auth.dependencies import verify_org_access
+from api.routers.auth.dependencies import (
+    CurrentUser,
+    get_current_user,
+    verify_org_access_from_body,
+)
 
 from .schemas import BackfillIssuesMessage, BackfillRequest, BackfillResponse
 
@@ -53,7 +56,7 @@ def _resolve_requested_scope(
 async def trigger_backfill(
     request: BackfillRequest | None = None,
     org_id: uuid.UUID = Query(..., description="Organization ID"),
-    current_user: User = Depends(verify_org_access),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> BackfillResponse:
     """Manually trigger issue backfill for a Sentry org.
 
@@ -71,6 +74,7 @@ async def trigger_backfill(
         raise HTTPException(status_code=503, detail="Database not configured")
 
     with db_plugin.session() as db:
+        verify_org_access_from_body(db, current_user, org_id)
         org = db_get_org_by_id(db, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organization not found")

@@ -43,12 +43,11 @@ from api.database import (
     get_session,
     run_in_session,
 )
-from api.models import User
 from api.models.connectors import SubjectType
 from api.models.plugins import MarketplaceStatus, PluginInstallation, PluginMarketplace
 from api.routers.auth.dependencies import (
+    CurrentUser,
     get_current_user,
-    verify_org_access,
     verify_org_access_from_body,
 )
 from api.routers.connectors.schemas import CredentialStatus
@@ -193,7 +192,7 @@ def _marketplace_entry(
 )
 async def get_plugins_overview(
     org_id: uuid.UUID = Query(..., description="Organization ID"),
-    current_user: User = Depends(verify_org_access),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> PluginsOverview:
     """Return marketplaces (with manifests inlined) and installed plugins.
 
@@ -213,6 +212,7 @@ async def get_plugins_overview(
         list[InstalledPlugin],
         dict[uuid.UUID, set[str]],
     ]:
+        verify_org_access_from_body(db, current_user, org_id)
         marketplaces = db_get_marketplaces_by_org(db, org_id)
         installs = db_get_installations_by_org(db, org_id)
         credentials = _plugin_credentials(db, org_id)
@@ -276,7 +276,7 @@ async def get_plugins_overview(
 )
 async def install_plugins(
     request: InstallPluginRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> list[InstalledPlugin]:
     """Install one or more plugins from a connected marketplace."""
 
@@ -351,7 +351,7 @@ async def install_plugins(
 def update_installed_plugin(
     install_id: uuid.UUID,
     request: UpdateInstallRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> InstalledPlugin:
     """Patch settings on an installed plugin."""
@@ -371,7 +371,7 @@ def update_installed_plugin(
 )
 def uninstall_plugin(
     install_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> None:
     """Uninstall a plugin."""
@@ -395,7 +395,7 @@ def uninstall_plugin(
 )
 async def connect_marketplace(
     request: ConnectMarketplaceRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
 ) -> MarketplaceEntry:
     """Connect a skill source: a marketplace, or any repo holding SKILL.md folders."""
 
@@ -439,7 +439,7 @@ async def connect_marketplace(
 )
 def disconnect_marketplace(
     marketplace_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_session),
 ) -> None:
     """Disconnect a marketplace and uninstall every plugin sourced from it."""
